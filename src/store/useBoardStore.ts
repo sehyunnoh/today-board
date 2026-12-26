@@ -31,6 +31,9 @@ interface BoardState {
   archiveItem: (id: string) => void;
   reorderCategories: (activeId: string, overId: string) => void;
   reorderItems: (activeId: string, overId: string) => void;
+  addPlan: (year: number, title: string, month?: number) => void;
+  updatePlan: (id: string, patch: { title?: string; month?: number; done?: boolean }) => void;
+  removePlan: (id: string) => void;
 
   /** GitHub에서 받아온 목록/기록을 합친다. 로컬 변경이 아니므로 dirty/rev를 바꾸지 않는다. */
   mergeRemoteList: (remote: BoardList) => void;
@@ -91,6 +94,9 @@ export const useBoardStore = create<BoardState>()(
         archiveItem: (id) => applyEdit((l) => edit.archiveItem(l, id)),
         reorderCategories: (a, o) => applyEdit((l) => edit.reorderCategories(l, a, o)),
         reorderItems: (a, o) => applyEdit((l) => edit.reorderItems(l, a, o)),
+        addPlan: (year, title, month) => applyEdit((l) => edit.addPlan(l, { id: newId('p'), year, title, month })),
+        updatePlan: (id, patch) => applyEdit((l) => edit.updatePlan(l, id, patch)),
+        removePlan: (id) => applyEdit((l) => edit.removePlan(l, id)),
 
         mergeRemoteList: (remote) => {
           const { list, logs, today } = get();

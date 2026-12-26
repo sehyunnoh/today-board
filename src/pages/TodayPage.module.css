@@ -8,12 +8,14 @@
     'head'
     'info'
     'prog'
+    'plan'
     'list';
   gap: 14px;
 }
 
 .head { grid-area: head; }
 .list { grid-area: list; }
+.plan { grid-area: plan; }
 
 /* 모바일: side는 껍데기일 뿐이라 자식(info, prog)이 각자 자리에 놓인다. */
 .side { display: contents; }
@@ -107,7 +109,9 @@
     grid-template-columns: minmax(0, 1fr) 340px;
     grid-template-areas:
       'head side'
+      'plan side'
       'list side';
+    grid-template-rows: auto auto 1fr;
     gap: 14px 24px;
   }
 

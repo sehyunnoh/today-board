@@ -6,12 +6,14 @@ export type SheetState =
   | { kind: 'addCategory' }
   | { kind: 'editCategory'; id: string; name: string; emoji: string }
   | { kind: 'addItem'; categoryId: string; parentId: string | null; parentName?: string }
-  | { kind: 'editItem'; id: string; name: string };
+  | { kind: 'editItem'; id: string; name: string }
+  | { kind: 'addPlan' }
+  | { kind: 'editPlan'; id: string; name: string; month?: number };
 
 interface Props {
   state: SheetState | null;
   onClose: () => void;
-  onSubmit: (values: { name: string; emoji: string }) => void;
+  onSubmit: (values: { name: string; emoji: string; month?: number }) => void;
 }
 
 const EMOJIS = ['💪', '📚', '💻', '✍️', '💰', '🚶', '🎯', '🍎', '🧘', '🎵', '🏠', '🌱'];
@@ -32,7 +34,9 @@ export default function EditSheet({ state, onClose, onSubmit }: Props) {
 function SheetForm({ state, onClose, onSubmit }: Props & { state: SheetState }) {
   const dialogRef = useDialogFocus<HTMLDivElement>();
   const isCategory = state.kind === 'addCategory' || state.kind === 'editCategory';
-  const [name, setName] = useState(state.kind === 'editCategory' || state.kind === 'editItem' ? state.name : '');
+  const isPlan = state.kind === 'addPlan' || state.kind === 'editPlan';
+  const [name, setName] = useState('name' in state ? state.name : '');
+  const [month, setMonth] = useState(state.kind === 'editPlan' ? String(state.month ?? '') : '');
   const [emoji, setEmoji] = useState(state.kind === 'editCategory' ? state.emoji : '📌');
 
   const title =
@@ -44,13 +48,17 @@ function SheetForm({ state, onClose, onSubmit }: Props & { state: SheetState }) 
           ? state.parentName
             ? `“${state.parentName}” 하위 항목 추가`
             : '항목 추가'
-          : '항목 수정';
+          : state.kind === 'addPlan'
+            ? '계획 추가'
+            : state.kind === 'editPlan'
+              ? '계획 수정'
+              : '항목 수정';
   const trimmed = name.trim();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!trimmed) return;
-    onSubmit({ name: trimmed, emoji: emoji.trim() || '📌' });
+    onSubmit({ name: trimmed, emoji: emoji.trim() || '📌', month: month ? Number(month) : undefined });
   };
 
   return (
@@ -85,17 +93,33 @@ function SheetForm({ state, onClose, onSubmit }: Props & { state: SheetState }) 
         )}
 
         <label className={styles.label} htmlFor="sheet-name">
-          {isCategory ? '카테고리 이름' : '할 일 이름'}
+          {isCategory ? '카테고리 이름' : isPlan ? '계획' : '할 일 이름'}
         </label>
         <input
           id="sheet-name"
           className={styles.input}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={isCategory ? '예: 건강' : '예: 스트레칭 10분'}
+          placeholder={isCategory ? '예: 건강' : isPlan ? '예: 자격증 취득' : '예: 스트레칭 10분'}
           maxLength={80}
           autoFocus
         />
+
+        {isPlan && (
+          <>
+            <label className={styles.label} htmlFor="sheet-month">
+              시기
+            </label>
+            <select id="sheet-month" className={styles.input} value={month} onChange={(e) => setMonth(e.target.value)}>
+              <option value="">연중</option>
+              {Array.from({ length: 12 }, (_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {i + 1}월
+                </option>
+              ))}
+            </select>
+          </>
+        )}
 
         <div className={styles.btns}>
           <button type="button" className={styles.btn} onClick={onClose}>

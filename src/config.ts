@@ -10,3 +10,6 @@ export const LOCATION = {
 
 export const WEATHER_TTL_MS = 30 * 60 * 1000; // 30분
 export const FX_TTL_MS = 60 * 60 * 1000; // 1시간
+
+/** 오늘 화면의 계획 카드가 보여주는 연도 */
+export const PLAN_YEAR = 2027;

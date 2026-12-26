@@ -13,10 +13,22 @@ export interface Category {
   items: Item[];
 }
 
+/** 연간 계획 하나. 매일 초기화되는 항목과 달리 done은 계속 유지된다. */
+export interface Plan {
+  id: string;
+  year: number;
+  title: string;
+  /** 정해진 달이 있으면 1~12, 연중 계획이면 없다. */
+  month?: number;
+  done?: boolean;
+}
+
 export interface BoardList {
   version: 1;
   updatedAt: string;
   categories: Category[];
+  /** 옛 목록 파일에는 없을 수 있다. */
+  plans?: Plan[];
 }
 
 /** 하루치 체크 기록. doneCategories/total은 통계용 스냅샷이다. */

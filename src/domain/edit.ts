@@ -1,4 +1,4 @@
-import type { BoardList, Category, Item } from './types';
+import type { BoardList, Category, Item, Plan } from './types';
 
 /** 목록을 수정하는 순수 함수 모음. 항상 새 객체를 돌려주고 updatedAt을 갱신한다. */
 
@@ -113,4 +113,23 @@ export function reorderItems(list: BoardList, activeId: string, overId: string, 
     }
   }
   return list;
+}
+
+export function addPlan(list: BoardList, plan: Plan, now: Date = new Date()): BoardList {
+  return stamp({ ...list, plans: [...(list.plans ?? []), plan] }, now);
+}
+
+/** month가 undefined인 patch는 달 지정을 없앤다(연중 계획). */
+export function updatePlan(
+  list: BoardList,
+  id: string,
+  patch: Partial<Pick<Plan, 'title' | 'month' | 'done'>>,
+  now: Date = new Date(),
+): BoardList {
+  return stamp({ ...list, plans: (list.plans ?? []).map((p) => (p.id === id ? { ...p, ...patch } : p)) }, now);
+}
+
+/** 계획은 일일 기록과 연결되지 않아서 숨기지 않고 바로 지운다. */
+export function removePlan(list: BoardList, id: string, now: Date = new Date()): BoardList {
+  return stamp({ ...list, plans: (list.plans ?? []).filter((p) => p.id !== id) }, now);
 }

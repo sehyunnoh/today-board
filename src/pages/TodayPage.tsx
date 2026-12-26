@@ -15,11 +15,13 @@ import EmptyBoard from '../components/EmptyBoard';
 import { EditContext, type EditApi } from '../components/EditContext';
 import EditSheet, { type SheetState } from '../components/EditSheet';
 import FxCard from '../components/FxCard';
+import PlanCard from '../components/PlanCard';
 import ProgressPanel from '../components/ProgressPanel';
 import SyncBadge from '../components/SyncBadge';
 import WeatherCard from '../components/WeatherCard';
-import { FX_TTL_MS, WEATHER_TTL_MS } from '../config';
+import { FX_TTL_MS, PLAN_YEAR, WEATHER_TTL_MS } from '../config';
 import { activeCategories, progress } from '../domain/completion';
+import { plansOfYear } from '../domain/plan';
 import { useCachedResource } from '../hooks/useCachedResource';
 import { fetchFx } from '../services/fx';
 import { fetchWeather } from '../services/weather';
@@ -28,7 +30,7 @@ import { useBoardStore } from '../store/useBoardStore';
 import styles from './TodayPage.module.css';
 
 interface DeleteTarget {
-  kind: 'category' | 'item';
+  kind: 'category' | 'item' | 'plan';
   id: string;
   name: string;
 }
@@ -75,11 +77,13 @@ export default function TodayPage({ onOpenSettings }: { onOpenSettings: () => vo
   const closeSheet = useCallback(() => setSheet(null), []);
   const cancelDelete = useCallback(() => setDeleting(null), []);
 
-  const submitSheet = ({ name, emoji }: { name: string; emoji: string }) => {
+  const submitSheet = ({ name, emoji, month }: { name: string; emoji: string; month?: number }) => {
     if (!sheet) return;
     if (sheet.kind === 'addCategory') store.addCategory(name, emoji);
     else if (sheet.kind === 'editCategory') store.updateCategory(sheet.id, { name, emoji });
     else if (sheet.kind === 'addItem') store.addItem(sheet.categoryId, sheet.parentId, name);
+    else if (sheet.kind === 'addPlan') store.addPlan(PLAN_YEAR, name, month);
+    else if (sheet.kind === 'editPlan') store.updatePlan(sheet.id, { title: name, month });
     else store.renameItem(sheet.id, name);
     setSheet(null);
   };
@@ -87,7 +91,8 @@ export default function TodayPage({ onOpenSettings }: { onOpenSettings: () => vo
   const confirmDelete = () => {
     if (!deleting) return;
     if (deleting.kind === 'category') store.archiveCategory(deleting.id);
-    else store.archiveItem(deleting.id);
+    else if (deleting.kind === 'item') store.archiveItem(deleting.id);
+    else store.removePlan(deleting.id);
     setDeleting(null);
   };
 
@@ -137,6 +142,17 @@ export default function TodayPage({ onOpenSettings }: { onOpenSettings: () => vo
             <ProgressPanel done={done} total={total} />
           </div>
         </aside>
+        <div className={styles.plan}>
+          <PlanCard
+            year={PLAN_YEAR}
+            plans={plansOfYear(list, PLAN_YEAR)}
+            editing={editing}
+            onToggle={(p) => store.updatePlan(p.id, { done: !p.done })}
+            onAdd={() => setSheet({ kind: 'addPlan' })}
+            onEdit={(p) => setSheet({ kind: 'editPlan', id: p.id, name: p.title, month: p.month })}
+            onDelete={(p) => setDeleting({ kind: 'plan', id: p.id, name: p.title })}
+          />
+        </div>
         <main className={styles.list}>
           <DndContext
             sensors={sensors}
@@ -166,7 +182,11 @@ export default function TodayPage({ onOpenSettings }: { onOpenSettings: () => vo
       <EditSheet state={sheet} onClose={closeSheet} onSubmit={submitSheet} />      {deleting && (
         <ConfirmDialog
           title="정말 삭제할까요?"
-          message={`“${deleting.name}”${deleting.kind === 'category' ? ' 카테고리와 안의 모든 항목' : ''}을(를) 목록에서 숨겨요. 지난 기록은 통계에 그대로 남아요.`}
+          message={
+            deleting.kind === 'plan'
+              ? `“${deleting.name}” 계획을 삭제해요. 되돌릴 수 없어요.`
+              : `“${deleting.name}”${deleting.kind === 'category' ? ' 카테고리와 안의 모든 항목' : ''}을(를) 목록에서 숨겨요. 지난 기록은 통계에 그대로 남아요.`
+          }
           confirmLabel="삭제"
           onConfirm={confirmDelete}
           onCancel={cancelDelete}
